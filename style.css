@@ -74,6 +74,81 @@ button:hover {
   background: #1d4ed8;
 }
 
+input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: #dc2626;
+}
+
+.job-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.job-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #d8dce1;
+  border-radius: 8px;
+}
+
+.job-company {
+  font-weight: 600;
+}
+
+.job-role {
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+.job-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.status {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #374151;
+  cursor: pointer;
+}
+
+.delete-button {
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  color: #991b1b;
+  background: transparent;
+  border: 1px solid #fca5a5;
+}
+
+.delete-button:hover {
+  background: #fee2e2;
+}
+
+.status-applied { background: #dbeafe; color: #1e40af; }
+.status-interviewing { background: #fef3c7; color: #92400e; }
+.status-offer { background: #dcfce7; color: #166534; }
+.status-rejected { background: #fee2e2; color: #991b1b; }
+
 .empty {
   margin-top: 32px;
   text-align: center;
