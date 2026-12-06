@@ -159,6 +159,46 @@ button:active {
   border-color: var(--danger-hover);
 }
 
+/* ---------- Filter buttons ---------- */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 32px 0 0;
+}
+
+/* display: flex above would otherwise override the hidden attribute */
+.filter-bar[hidden] {
+  display: none;
+}
+
+.filter-button {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--card-bg);
+  border-color: var(--border);
+  border-radius: 999px;
+}
+
+.filter-button:hover {
+  color: var(--primary-hover);
+  background: var(--card-bg);
+  border-color: var(--primary);
+}
+
+.filter-button[aria-pressed="true"],
+.filter-button[aria-pressed="true"]:hover {
+  color: #ffffff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.filter-bar + .job-list {
+  margin-top: 16px;
+}
+
 /* ---------- List ---------- */
 .job-list {
   list-style: none;
@@ -280,6 +320,10 @@ button:active {
 
   .job-actions {
     justify-content: space-between;
+  }
+
+  .filter-button {
+    height: var(--control-height);
   }
 
   .status,

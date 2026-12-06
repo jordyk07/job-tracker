@@ -37,6 +37,15 @@
       <p id="form-error" class="error" role="alert" hidden></p>
     </form>
 
+    <div id="filter-bar" class="filter-bar" role="group" aria-label="Filter by status">
+      <button type="button" class="filter-button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="filter-button" data-filter="interested" aria-pressed="false">Interested</button>
+      <button type="button" class="filter-button" data-filter="applied" aria-pressed="false">Applied</button>
+      <button type="button" class="filter-button" data-filter="interviewing" aria-pressed="false">Interviewing</button>
+      <button type="button" class="filter-button" data-filter="offer" aria-pressed="false">Offer</button>
+      <button type="button" class="filter-button" data-filter="rejected" aria-pressed="false">Rejected</button>
+    </div>
+
     <ul id="job-list" class="job-list"></ul>
 
     <p id="empty-message" class="empty">No opportunities yet, add your first one above.</p>
