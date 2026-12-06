@@ -24,8 +24,12 @@ const statusSelect = document.getElementById("status");
 const errorMessage = document.getElementById("form-error");
 const jobList = document.getElementById("job-list");
 const emptyMessage = document.getElementById("empty-message");
+const filterBar = document.getElementById("filter-bar");
 
 let jobs = loadJobs();
+
+// Which status the list shows: "all" or one of the STATUS_LABELS keys.
+let currentFilter = "all";
 
 function loadJobs() {
   try {
@@ -43,8 +47,14 @@ function saveJobs() {
 function render() {
   jobList.innerHTML = "";
 
+  // Keep only the jobs that match the chosen filter.
+  const visibleJobs =
+    currentFilter === "all"
+      ? jobs
+      : jobs.filter((job) => job.status === currentFilter);
+
   // Sort a copy by status; jobs with the same status keep the order they were added in.
-  const sortedJobs = [...jobs].sort(
+  const sortedJobs = [...visibleJobs].sort(
     (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
   );
 
@@ -93,7 +103,20 @@ function render() {
     jobList.append(item);
   }
 
-  emptyMessage.hidden = jobs.length > 0;
+  // Highlight the active filter button.
+  for (const button of filterBar.querySelectorAll(".filter-button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.filter === currentFilter));
+  }
+
+  // The filter is only useful once there is something to filter.
+  filterBar.hidden = jobs.length === 0;
+
+  if (jobs.length === 0) {
+    emptyMessage.textContent = "No opportunities yet, add your first one above.";
+  } else {
+    emptyMessage.textContent = `No opportunities with status "${STATUS_LABELS[currentFilter]}".`;
+  }
+  emptyMessage.hidden = sortedJobs.length > 0;
 }
 
 function showError(message) {
@@ -128,6 +151,10 @@ function addJob() {
     role,
     status: statusSelect.value,
   });
+  // If the new job would be hidden by the current filter, switch back to All so it shows up.
+  if (currentFilter !== "all" && currentFilter !== statusSelect.value) {
+    currentFilter = "all";
+  }
   saveJobs();
   render();
 
@@ -157,7 +184,20 @@ jobList.addEventListener("change", (event) => {
   saveJobs();
   render();
   // The list was rebuilt, so put focus back on this job's dropdown in its new spot.
-  jobList.querySelector(`select.status[data-id="${job.id}"]`)?.focus();
+  // If the job no longer matches the filter it is gone from the list, so focus the filter instead.
+  const dropdown = jobList.querySelector(`select.status[data-id="${job.id}"]`);
+  if (dropdown) {
+    dropdown.focus();
+  } else {
+    filterBar.querySelector(`[data-filter="${currentFilter}"]`).focus();
+  }
+});
+
+filterBar.addEventListener("click", (event) => {
+  const button = event.target.closest(".filter-button");
+  if (!button) return;
+  currentFilter = button.dataset.filter;
+  render();
 });
 
 jobList.addEventListener("click", (event) => {
