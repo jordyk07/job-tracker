@@ -25,16 +25,65 @@
         <label for="status">Status</label>
         <select id="status" name="status">
           <option value="interested">Interested</option>
+          <option value="reached-out">Reached out</option>
           <option value="applied">Applied</option>
           <option value="interviewing">Interviewing</option>
           <option value="offer">Offer</option>
           <option value="rejected">Rejected</option>
+          <option value="withdrawn">Withdrawn</option>
         </select>
       </div>
 
-      <button type="submit">Add</button>
+      <details class="more-details">
+        <summary>More details</summary>
+
+        <div class="more-grid">
+          <div class="field">
+            <label for="location">Location</label>
+            <input type="text" id="location" name="location">
+          </div>
+
+          <div class="field">
+            <label for="source">Source</label>
+            <select id="source" name="source">
+              <option value="">Not set</option>
+              <option value="warm-intro">Warm intro</option>
+              <option value="recruiter">Recruiter</option>
+              <option value="direct">Direct application</option>
+              <option value="approached">Approached by them</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="contact">Contact person</label>
+            <input type="text" id="contact" name="contact">
+          </div>
+
+          <div class="field">
+            <label for="link">Link</label>
+            <input type="text" id="link" name="link" inputmode="url" placeholder="https://">
+          </div>
+
+          <div class="field">
+            <label for="next-step">Next step</label>
+            <input type="text" id="next-step" name="nextStep">
+          </div>
+
+          <div class="field">
+            <label for="next-step-date">Next step date</label>
+            <input type="date" id="next-step-date" name="nextStepDate">
+          </div>
+
+          <div class="field field-wide">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" rows="3"></textarea>
+          </div>
+        </div>
+      </details>
 
       <p id="form-error" class="error" role="alert" hidden></p>
+
+      <button type="submit" class="add-button">Add</button>
     </form>
 
     <ul id="job-list" class="job-list"></ul>

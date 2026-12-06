@@ -35,6 +35,14 @@
   --rejected-text: #991b1b;
   --rejected-bg: #fee2e2;
   --rejected-accent: #dc2626;
+
+  --reached-out-text: #115e59;
+  --reached-out-bg: #ccfbf1;
+  --reached-out-accent: #0d9488;
+
+  --withdrawn-text: #374151;
+  --withdrawn-bg: #e5e7eb;
+  --withdrawn-accent: #6b7280;
 }
 
 /* ---------- Base ---------- */
@@ -66,7 +74,7 @@ h1 {
 /* ---------- Form ---------- */
 form {
   display: grid;
-  grid-template-columns: 1fr 1fr 170px auto;
+  grid-template-columns: 1fr 1fr 190px;
   gap: 16px;
   align-items: end;
   padding: 24px;
@@ -89,7 +97,8 @@ label {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   height: var(--control-height);
   padding: 0 12px;
@@ -100,8 +109,18 @@ select {
   border-radius: 6px;
 }
 
+textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+a:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -118,6 +137,66 @@ input[aria-invalid="true"] {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--danger);
+}
+
+/* "More details": the optional fields, folded away until needed */
+.more-details {
+  grid-column: 1 / -1;
+}
+
+.more-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control-height);
+  padding: 0 4px;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  list-style: none;
+  border-radius: 6px;
+}
+
+.more-details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Small arrow that turns when the section opens */
+.more-details summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.more-details[open] summary::before {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.more-details summary:hover {
+  color: var(--primary-hover);
+}
+
+.more-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.add-button {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-width: 120px;
 }
 
 /* ---------- Buttons ---------- */
@@ -170,25 +249,148 @@ button:active {
 }
 
 .job-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   padding: 16px 20px;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-left: 6px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: box-shadow 0.15s;
 }
 
-.job-details {
+.job-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.job-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Company, role and next step: one big button that opens the card */
+.job-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
   min-width: 0;
+  height: auto;
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 4px;
+}
+
+.job-toggle:hover,
+.job-toggle:active {
+  color: var(--text);
+  background: none;
+  transform: none;
 }
 
 .job-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+/* Arrow after the company name showing whether the card is open */
+.job-company::after {
+  content: "";
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.job-toggle[aria-expanded="true"] .job-company::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.job-next {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.job-next-label {
+  font-weight: 600;
+}
+
+.job-next-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.job-next-date {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.job-next-date.overdue {
+  color: var(--danger);
+}
+
+/* The extra fields shown when a card is opened */
+.job-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  cursor: auto;
+}
+
+.job-extra[hidden] {
+  display: none;
+}
+
+.job-extra dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.job-extra dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.job-extra-empty {
+  color: var(--text-muted);
+}
+
+.job-extra-notes {
+  grid-column: 1 / -1;
+}
+
+.job-extra-notes dd {
+  white-space: pre-wrap;
+}
+
+.job-link {
+  color: var(--primary);
+  border-radius: 2px;
+}
+
+.job-link:hover {
+  color: var(--primary-hover);
 }
 
 .job-role {
@@ -225,6 +427,8 @@ button:active {
 .status-interviewing { color: var(--interviewing-text); background-color: var(--interviewing-bg); border-color: var(--interviewing-accent); }
 .status-offer { color: var(--offer-text); background-color: var(--offer-bg); border-color: var(--offer-accent); }
 .status-rejected { color: var(--rejected-text); background-color: var(--rejected-bg); border-color: var(--rejected-accent); }
+.status-reached-out { color: var(--reached-out-text); background-color: var(--reached-out-bg); border-color: var(--reached-out-accent); }
+.status-withdrawn { color: var(--withdrawn-text); background-color: var(--withdrawn-bg); border-color: var(--withdrawn-accent); }
 
 /* Coloured left edge of each card, matching its status */
 .job-item[data-status="interested"] { border-left-color: var(--interested-accent); }
@@ -232,6 +436,8 @@ button:active {
 .job-item[data-status="interviewing"] { border-left-color: var(--interviewing-accent); }
 .job-item[data-status="offer"] { border-left-color: var(--offer-accent); }
 .job-item[data-status="rejected"] { border-left-color: var(--rejected-accent); }
+.job-item[data-status="reached-out"] { border-left-color: var(--reached-out-accent); }
+.job-item[data-status="withdrawn"] { border-left-color: var(--withdrawn-accent); }
 
 /* ---------- Empty message ---------- */
 .empty {
@@ -267,15 +473,27 @@ button:active {
     padding: 16px;
   }
 
-  form button {
+  .more-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .add-button {
     width: 100%;
   }
 
   .job-item {
+    padding: 14px 16px;
+  }
+
+  .job-main {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
-    padding: 14px 16px;
+  }
+
+  .job-extra {
+    grid-template-columns: 1fr;
   }
 
   .job-actions {
