@@ -14,3 +14,10 @@ desktop.ini
 # Logs and temporary files
 *.log
 *.tmp
+
+# Node
+node_modules/
+
+# Environment files (may contain secrets)
+.env
+.env.local
