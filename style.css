@@ -1,3 +1,43 @@
+/* ---------- Colours and sizes used across the app ---------- */
+:root {
+  --page-bg: #f3f4f6;
+  --card-bg: #ffffff;
+  --border: #d1d5db;
+  --text: #111827;
+  --text-muted: #4b5563;
+
+  --primary: #1d4ed8;
+  --primary-hover: #1e3a8a;
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --focus: #2563eb;
+
+  --radius: 8px;
+  --control-height: 44px;
+
+  /* Status colours: text, background, accent (left edge of each card) */
+  --interested-text: #5b21b6;
+  --interested-bg: #ede9fe;
+  --interested-accent: #7c3aed;
+
+  --applied-text: #1e40af;
+  --applied-bg: #dbeafe;
+  --applied-accent: #2563eb;
+
+  --interviewing-text: #92400e;
+  --interviewing-bg: #fef3c7;
+  --interviewing-accent: #d97706;
+
+  --offer-text: #166534;
+  --offer-bg: #dcfce7;
+  --offer-accent: #16a34a;
+
+  --rejected-text: #991b1b;
+  --rejected-bg: #fee2e2;
+  --rejected-accent: #dc2626;
+}
+
+/* ---------- Base ---------- */
 * {
   box-sizing: border-box;
 }
@@ -5,37 +45,42 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f5f6f8;
-  color: #1f2328;
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--page-bg);
+  color: var(--text);
 }
 
 main {
-  max-width: 640px;
-  margin: 48px auto;
-  padding: 0 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px;
 }
 
 h1 {
   margin: 0 0 24px;
   font-size: 2rem;
+  line-height: 1.2;
 }
 
+/* ---------- Form ---------- */
 form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid #d8dce1;
-  border-radius: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 170px auto;
+  gap: 16px;
+  align-items: end;
+  padding: 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  flex: 1 1 160px;
+  gap: 6px;
+  min-width: 0;
 }
 
 label {
@@ -45,73 +90,111 @@ label {
 
 input,
 select {
-  padding: 8px 10px;
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 12px;
   font: inherit;
-  border: 1px solid #c4c9d0;
+  color: var(--text);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
 }
 
-input:focus,
-select:focus,
-button:focus {
-  outline: 2px solid #2563eb;
-  outline-offset: 1px;
-}
-
-button {
-  padding: 9px 20px;
-  font: inherit;
-  font-weight: 600;
-  color: #fff;
-  background: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #1d4ed8;
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 input[aria-invalid="true"] {
-  border-color: #dc2626;
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
 }
 
 .error {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0;
   font-size: 0.875rem;
-  color: #dc2626;
+  font-weight: 600;
+  color: var(--danger);
 }
 
+/* ---------- Buttons ---------- */
+button {
+  height: var(--control-height);
+  padding: 0 24px;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+button:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+.delete-button {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  color: var(--danger);
+  background: var(--card-bg);
+  border-color: var(--danger);
+}
+
+.delete-button:hover {
+  color: #ffffff;
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
+/* ---------- List ---------- */
 .job-list {
   list-style: none;
-  margin: 24px 0 0;
+  margin: 32px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .job-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #d8dce1;
-  border-radius: 8px;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.job-details {
+  min-width: 0;
 }
 
 .job-company {
-  font-weight: 600;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .job-role {
-  font-size: 0.9rem;
-  color: #4b5563;
+  font-size: 0.925rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .job-actions {
@@ -121,36 +204,86 @@ input[aria-invalid="true"] {
   flex-shrink: 0;
 }
 
+/* Status dropdown inside each card, shown as a coloured pill */
 .status {
-  padding: 4px 8px;
-  font-size: 0.8rem;
+  width: auto;
+  height: 36px;
+  padding: 0 32px 0 14px;
+  font-size: 0.875rem;
   font-weight: 600;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: #e5e7eb;
-  color: #374151;
   cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23374151' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
 }
 
-.delete-button {
-  padding: 4px 12px;
-  font-size: 0.8rem;
-  color: #991b1b;
-  background: transparent;
-  border: 1px solid #fca5a5;
-}
+.status-interested { color: var(--interested-text); background-color: var(--interested-bg); border-color: var(--interested-accent); }
+.status-applied { color: var(--applied-text); background-color: var(--applied-bg); border-color: var(--applied-accent); }
+.status-interviewing { color: var(--interviewing-text); background-color: var(--interviewing-bg); border-color: var(--interviewing-accent); }
+.status-offer { color: var(--offer-text); background-color: var(--offer-bg); border-color: var(--offer-accent); }
+.status-rejected { color: var(--rejected-text); background-color: var(--rejected-bg); border-color: var(--rejected-accent); }
 
-.delete-button:hover {
-  background: #fee2e2;
-}
+/* Coloured left edge of each card, matching its status */
+.job-item[data-status="interested"] { border-left-color: var(--interested-accent); }
+.job-item[data-status="applied"] { border-left-color: var(--applied-accent); }
+.job-item[data-status="interviewing"] { border-left-color: var(--interviewing-accent); }
+.job-item[data-status="offer"] { border-left-color: var(--offer-accent); }
+.job-item[data-status="rejected"] { border-left-color: var(--rejected-accent); }
 
-.status-applied { background: #dbeafe; color: #1e40af; }
-.status-interviewing { background: #fef3c7; color: #92400e; }
-.status-offer { background: #dcfce7; color: #166534; }
-.status-rejected { background: #fee2e2; color: #991b1b; }
-
+/* ---------- Empty message ---------- */
 .empty {
-  margin-top: 32px;
+  margin: 32px 0 0;
+  padding: 32px 16px;
   text-align: center;
-  color: #6b7280;
+  color: var(--text-muted);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* ---------- Medium screens: form in two columns ---------- */
+@media (max-width: 720px) {
+  form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- Phones: everything stacked ---------- */
+@media (max-width: 480px) {
+  main {
+    padding: 24px 16px;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    margin-bottom: 16px;
+  }
+
+  form {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  form button {
+    width: 100%;
+  }
+
+  .job-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .job-actions {
+    justify-content: space-between;
+  }
+
+  .status,
+  .delete-button {
+    height: var(--control-height);
+  }
 }

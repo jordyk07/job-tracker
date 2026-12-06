@@ -8,6 +8,15 @@ const STATUS_LABELS = {
   rejected: "Rejected",
 };
 
+// Order of statuses in the list: lower numbers appear higher up.
+const STATUS_ORDER = {
+  offer: 0,
+  interviewing: 1,
+  applied: 2,
+  interested: 3,
+  rejected: 4,
+};
+
 const form = document.getElementById("job-form");
 const companyInput = document.getElementById("company");
 const roleInput = document.getElementById("role");
@@ -34,11 +43,18 @@ function saveJobs() {
 function render() {
   jobList.innerHTML = "";
 
-  for (const job of jobs) {
+  // Sort a copy by status; jobs with the same status keep the order they were added in.
+  const sortedJobs = [...jobs].sort(
+    (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
+  );
+
+  for (const job of sortedJobs) {
     const item = document.createElement("li");
     item.className = "job-item";
+    item.dataset.status = job.status;
 
     const details = document.createElement("div");
+    details.className = "job-details";
 
     const company = document.createElement("div");
     company.className = "job-company";
@@ -139,7 +155,9 @@ jobList.addEventListener("change", (event) => {
   if (!job) return;
   job.status = event.target.value;
   saveJobs();
-  event.target.className = `status status-${job.status}`;
+  render();
+  // The list was rebuilt, so put focus back on this job's dropdown in its new spot.
+  jobList.querySelector(`select.status[data-id="${job.id}"]`)?.focus();
 });
 
 jobList.addEventListener("click", (event) => {
