@@ -449,6 +449,195 @@ button:active {
   border-radius: var(--radius);
 }
 
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 0 20px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: #e5e7eb;
+  border-color: transparent;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.tab:active {
+  transform: none;
+}
+
+/* Number of sources that need checking, shown on the Sources tab */
+.tab-badge {
+  min-width: 22px;
+  padding: 0 7px;
+  font-size: 0.75rem;
+  line-height: 22px;
+  text-align: center;
+  color: var(--interviewing-text);
+  background: var(--interviewing-bg);
+  border: 1px solid var(--interviewing-accent);
+  border-radius: 999px;
+}
+
+.tab-badge[hidden] {
+  display: none;
+}
+
+.panel-intro {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+}
+
+/* ---------- Sources ---------- */
+.source-form {
+  grid-template-columns: 1fr 1fr;
+}
+
+.source-list {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.source-item {
+  padding: 16px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--offer-accent);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Not checked in the last 7 days (or never): amber edge and tinted background */
+.source-item.stale {
+  background: #fffbeb;
+  border-color: var(--interviewing-accent);
+}
+
+.source-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.source-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.source-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+a.source-name {
+  color: var(--primary);
+  border-radius: 2px;
+}
+
+a.source-name:hover {
+  color: var(--primary-hover);
+}
+
+.source-checked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.source-checked-date {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stale-badge {
+  padding: 1px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--interviewing-text);
+  background: var(--interviewing-bg);
+  border: 1px solid var(--interviewing-accent);
+  border-radius: 999px;
+}
+
+.source-notes {
+  margin: 4px 0 0;
+  font-size: 0.925rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.source-actions button {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
+
+/* Plain outlined button, for Edit and Cancel */
+.secondary-button {
+  color: var(--text);
+  background: var(--card-bg);
+  border-color: var(--border);
+}
+
+.secondary-button:hover {
+  color: var(--text);
+  background: #e5e7eb;
+  border-color: var(--text-muted);
+}
+
+/* A source card while it is being edited */
+.source-edit {
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.source-edit-buttons {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* ---------- Medium screens: form in two columns ---------- */
 @media (max-width: 720px) {
   form {
@@ -502,6 +691,37 @@ button:active {
 
   .status,
   .delete-button {
+    height: var(--control-height);
+  }
+
+  .tab {
+    flex: 1;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  .source-form,
+  .source-edit {
+    grid-template-columns: 1fr;
+  }
+
+  .source-item {
+    padding: 14px 16px;
+  }
+
+  .source-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .source-actions {
+    justify-content: stretch;
+  }
+
+  .source-actions button,
+  .source-edit-buttons button {
+    flex: 1;
     height: var(--control-height);
   }
 }

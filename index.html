@@ -10,6 +10,15 @@
   <main>
     <h1>Job Tracker</h1>
 
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="tab" role="tab" id="tab-tracker" data-tab="tracker" aria-controls="panel-tracker" aria-selected="true">Tracker</button>
+      <button type="button" class="tab" role="tab" id="tab-sources" data-tab="sources" aria-controls="panel-sources" aria-selected="false" tabindex="-1">
+        Sources
+        <span id="stale-count" class="tab-badge" hidden></span>
+      </button>
+    </div>
+
+    <section id="panel-tracker" class="panel" role="tabpanel" aria-labelledby="tab-tracker">
     <form id="job-form" novalidate>
       <div class="field">
         <label for="company">Company</label>
@@ -89,6 +98,36 @@
     <ul id="job-list" class="job-list"></ul>
 
     <p id="empty-message" class="empty">No opportunities yet, add your first one above.</p>
+    </section>
+
+    <section id="panel-sources" class="panel" role="tabpanel" aria-labelledby="tab-sources" hidden>
+      <p class="panel-intro">Job platforms you check regularly. Sources not checked in the last 7 days are highlighted.</p>
+
+      <form id="source-form" class="source-form" novalidate>
+        <div class="field">
+          <label for="source-name">Name</label>
+          <input type="text" id="source-name" name="name" required aria-describedby="source-form-error">
+        </div>
+
+        <div class="field">
+          <label for="source-link">Link</label>
+          <input type="text" id="source-link" name="link" inputmode="url" placeholder="https://">
+        </div>
+
+        <div class="field field-wide">
+          <label for="source-notes">Notes</label>
+          <textarea id="source-notes" name="notes" rows="2"></textarea>
+        </div>
+
+        <p id="source-form-error" class="error" role="alert" hidden></p>
+
+        <button type="submit" class="add-button">Add source</button>
+      </form>
+
+      <ul id="source-list" class="source-list"></ul>
+
+      <p id="sources-empty" class="empty">No sources yet, add your first one above.</p>
+    </section>
   </main>
 
   <script src="app.js"></script>

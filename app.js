@@ -347,3 +347,396 @@ jobList.addEventListener("click", (event) => {
 });
 
 render();
+
+// ======================================================================
+// Sources tab: a checklist of job platforms to check regularly
+// ======================================================================
+
+const SOURCES_KEY = "jobTracker.sources";
+const ACTIVE_TAB_KEY = "jobTracker.activeTab";
+
+// A source counts as "needs checking" when it was last checked this many days ago or longer.
+const STALE_AFTER_DAYS = 7;
+
+const EMPTY_SOURCE = {
+  name: "",
+  link: "",
+  notes: "",
+  lastChecked: "",
+};
+
+// What the Sources tab starts with the very first time.
+const STARTER_SOURCES = [
+  { id: 1, name: "LinkedIn", link: "https://www.linkedin.com/jobs/", notes: "", lastChecked: "" },
+];
+
+const sourceForm = document.getElementById("source-form");
+const sourceNameInput = document.getElementById("source-name");
+const sourceError = document.getElementById("source-form-error");
+const sourceList = document.getElementById("source-list");
+const sourcesEmpty = document.getElementById("sources-empty");
+const staleCount = document.getElementById("stale-count");
+const tabs = [...document.querySelectorAll(".tab")];
+
+let sources = loadSources();
+
+// Id of the source being edited right now, or null.
+let editingSourceId = null;
+
+function loadSources() {
+  const raw = localStorage.getItem(SOURCES_KEY);
+  // Nothing saved yet: start with LinkedIn. If you later delete it, it stays deleted.
+  if (raw === null) return STARTER_SOURCES.map((s) => ({ ...s }));
+  try {
+    const saved = JSON.parse(raw);
+    return Array.isArray(saved) ? saved.map((s) => ({ ...EMPTY_SOURCE, ...s })) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSources() {
+  localStorage.setItem(SOURCES_KEY, JSON.stringify(sources));
+}
+
+// Whole days between a "YYYY-MM-DD" date and today (0 = today, 1 = yesterday).
+function daysSince(isoDate) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const then = new Date(year, month - 1, day);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Rounding takes care of days that are 23 or 25 hours long around daylight saving changes.
+  return Math.round((today - then) / 86400000);
+}
+
+function isStale(source) {
+  return !source.lastChecked || daysSince(source.lastChecked) >= STALE_AFTER_DAYS;
+}
+
+function describeDaysAgo(days) {
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
+}
+
+// The name of a source: a link that opens in a new tab if there is a usable web address.
+function renderSourceName(source) {
+  const address = source.link ? toWebAddress(source.link) : null;
+  if (!address) return makeElement("span", "source-name", source.name);
+  const link = makeElement("a", "source-name", source.name);
+  link.href = address;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+// A source card in its normal (not editing) state.
+function renderSourceView(source, item) {
+  const main = makeElement("div", "source-main");
+  const info = makeElement("div", "source-info");
+
+  info.append(renderSourceName(source));
+
+  const checked = makeElement("p", "source-checked");
+  if (source.lastChecked) {
+    const text = makeElement("span");
+    text.append("Last checked: ");
+    text.append(makeElement("span", "source-checked-date", formatDate(source.lastChecked)));
+    text.append(` (${describeDaysAgo(daysSince(source.lastChecked))})`);
+    checked.append(text);
+  } else {
+    checked.append(makeElement("span", "", "Never checked"));
+  }
+  if (isStale(source)) {
+    checked.append(makeElement("span", "stale-badge", "Needs checking"));
+  }
+  info.append(checked);
+
+  if (source.notes) info.append(makeElement("p", "source-notes", source.notes));
+
+  const actions = makeElement("div", "source-actions");
+
+  const checkedButton = makeElement("button", "", "Checked today");
+  checkedButton.type = "button";
+  checkedButton.dataset.action = "checked";
+  checkedButton.setAttribute("aria-label", `Mark ${source.name} as checked today`);
+
+  const editButton = makeElement("button", "secondary-button", "Edit");
+  editButton.type = "button";
+  editButton.dataset.action = "edit";
+  editButton.setAttribute("aria-label", `Edit ${source.name}`);
+
+  const deleteButton = makeElement("button", "delete-button", "Delete");
+  deleteButton.type = "button";
+  deleteButton.dataset.action = "delete";
+  deleteButton.setAttribute("aria-label", `Delete ${source.name}`);
+
+  actions.append(checkedButton, editButton, deleteButton);
+  main.append(info, actions);
+  item.append(main);
+}
+
+// Make a labelled field for the edit form.
+function makeField(labelText, control, wide) {
+  const field = makeElement("div", wide ? "field field-wide" : "field");
+  const label = makeElement("label", "", labelText);
+  label.htmlFor = control.id;
+  field.append(label, control);
+  return field;
+}
+
+// A source card while it is being edited: the same fields as the add form, plus Last checked.
+function renderSourceEdit(source, item) {
+  const form = makeElement("form", "source-edit");
+  form.noValidate = true;
+  const prefix = `source-${source.id}`;
+
+  const name = makeElement("input");
+  name.type = "text";
+  name.id = `${prefix}-name`;
+  name.name = "name";
+  name.value = source.name;
+  name.required = true;
+  name.setAttribute("aria-describedby", `${prefix}-error`);
+
+  const link = makeElement("input");
+  link.type = "text";
+  link.id = `${prefix}-link`;
+  link.name = "link";
+  link.inputMode = "url";
+  link.placeholder = "https://";
+  link.value = source.link;
+
+  const lastChecked = makeElement("input");
+  lastChecked.type = "date";
+  lastChecked.id = `${prefix}-checked`;
+  lastChecked.name = "lastChecked";
+  lastChecked.max = toISODate(new Date());
+  lastChecked.value = source.lastChecked;
+
+  const notes = makeElement("textarea");
+  notes.id = `${prefix}-notes`;
+  notes.name = "notes";
+  notes.rows = 2;
+  notes.value = source.notes;
+
+  const error = makeElement("p", "error");
+  error.id = `${prefix}-error`;
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+
+  const buttons = makeElement("div", "source-edit-buttons");
+  const cancel = makeElement("button", "secondary-button", "Cancel");
+  cancel.type = "button";
+  cancel.dataset.action = "cancel";
+  const save = makeElement("button", "", "Save");
+  save.type = "submit";
+  buttons.append(cancel, save);
+
+  form.append(
+    makeField("Name", name),
+    makeField("Link", link),
+    makeField("Last checked", lastChecked),
+    makeField("Notes", notes, true),
+    error,
+    buttons
+  );
+  item.append(form);
+}
+
+function renderSources() {
+  sourceList.innerHTML = "";
+
+  for (const source of sources) {
+    const item = makeElement("li", "source-item");
+    item.dataset.id = source.id;
+    if (source.id === editingSourceId) {
+      renderSourceEdit(source, item);
+    } else {
+      if (isStale(source)) item.classList.add("stale");
+      renderSourceView(source, item);
+    }
+    sourceList.append(item);
+  }
+
+  sourcesEmpty.hidden = sources.length > 0;
+
+  // Show on the Sources tab how many sources need checking.
+  const staleTotal = sources.filter(isStale).length;
+  staleCount.hidden = staleTotal === 0;
+  staleCount.textContent = staleTotal;
+  staleCount.setAttribute("aria-label", `${staleTotal} need checking`);
+}
+
+function findSource(element) {
+  const item = element.closest(".source-item");
+  return item ? sources.find((s) => String(s.id) === item.dataset.id) : undefined;
+}
+
+// Put focus on a button in a source's card after the list was rebuilt.
+function focusSourceButton(id, action) {
+  sourceList.querySelector(`.source-item[data-id="${id}"] [data-action="${action}"]`)?.focus();
+}
+
+function addSource() {
+  const values = sourceForm.elements;
+  const name = values.name.value.trim();
+
+  sourceError.hidden = true;
+  sourceNameInput.removeAttribute("aria-invalid");
+
+  if (!name) {
+    sourceNameInput.setAttribute("aria-invalid", "true");
+    sourceError.textContent = "Please fill in a Name.";
+    sourceError.hidden = false;
+    sourceNameInput.focus();
+    return;
+  }
+
+  sources.push({
+    id: Date.now(),
+    name,
+    link: values.link.value.trim(),
+    notes: values.notes.value.trim(),
+    lastChecked: "",
+  });
+  saveSources();
+  renderSources();
+
+  sourceForm.reset();
+  sourceNameInput.focus();
+}
+
+function saveSourceEdit(form) {
+  const source = findSource(form);
+  if (!source) return;
+
+  const values = form.elements;
+  const name = values.name.value.trim();
+  const lastChecked = values.lastChecked.value;
+  const error = form.querySelector(".error");
+
+  values.name.removeAttribute("aria-invalid");
+  values.lastChecked.removeAttribute("aria-invalid");
+
+  let problem = "";
+  if (!name) {
+    problem = "Please fill in a Name.";
+    values.name.setAttribute("aria-invalid", "true");
+    values.name.focus();
+  } else if (lastChecked && lastChecked > toISODate(new Date())) {
+    problem = "Last checked cannot be in the future.";
+    values.lastChecked.setAttribute("aria-invalid", "true");
+    values.lastChecked.focus();
+  }
+  if (problem) {
+    error.textContent = problem;
+    error.hidden = false;
+    return;
+  }
+
+  source.name = name;
+  source.link = values.link.value.trim();
+  source.lastChecked = lastChecked;
+  source.notes = values.notes.value.trim();
+  editingSourceId = null;
+  saveSources();
+  renderSources();
+  focusSourceButton(source.id, "edit");
+}
+
+function cancelSourceEdit() {
+  const id = editingSourceId;
+  editingSourceId = null;
+  renderSources();
+  focusSourceButton(id, "edit");
+}
+
+sourceForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  addSource();
+});
+
+// Buttons on the source cards.
+sourceList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const source = findSource(button);
+  if (!source) return;
+
+  switch (button.dataset.action) {
+    case "checked":
+      source.lastChecked = toISODate(new Date());
+      saveSources();
+      renderSources();
+      focusSourceButton(source.id, "checked");
+      break;
+    case "edit":
+      // Only one card is edited at a time; opening another drops unsaved changes in the first.
+      editingSourceId = source.id;
+      renderSources();
+      document.getElementById(`source-${source.id}-name`)?.focus();
+      break;
+    case "delete":
+      sources = sources.filter((s) => s.id !== source.id);
+      saveSources();
+      renderSources();
+      sourceNameInput.focus();
+      break;
+    case "cancel":
+      cancelSourceEdit();
+      break;
+  }
+});
+
+// Save button (or Enter in a text field) in the edit form.
+sourceList.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveSourceEdit(event.target);
+});
+
+// In the edit form: Escape cancels, Enter in the date picker saves.
+sourceList.addEventListener("keydown", (event) => {
+  if (!event.target.closest(".source-edit")) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    cancelSourceEdit();
+  } else if (event.key === "Enter" && event.target.matches("input[type='date']")) {
+    event.preventDefault();
+    saveSourceEdit(event.target.form);
+  }
+});
+
+// ---------- Switching between the Tracker and Sources tabs ----------
+
+function showTab(name) {
+  for (const tab of tabs) {
+    const isActive = tab.dataset.tab === name;
+    tab.setAttribute("aria-selected", String(isActive));
+    tab.tabIndex = isActive ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !isActive;
+  }
+  localStorage.setItem(ACTIVE_TAB_KEY, name);
+  // Re-draw sources so "days ago" is right even if the page was left open overnight.
+  if (name === "sources") renderSources();
+}
+
+for (const tab of tabs) {
+  tab.addEventListener("click", () => showTab(tab.dataset.tab));
+
+  // Left and right arrow keys move between tabs, as screen reader users expect.
+  tab.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    showTab(next.dataset.tab);
+    next.focus();
+  });
+}
+
+// Save the starter list right away, so LinkedIn is really stored and not re-added later.
+if (localStorage.getItem(SOURCES_KEY) === null) saveSources();
+
+renderSources();
+showTab(localStorage.getItem(ACTIVE_TAB_KEY) === "sources" ? "sources" : "tracker");
