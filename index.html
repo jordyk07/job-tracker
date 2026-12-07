@@ -101,17 +101,42 @@
     </section>
 
     <section id="panel-sources" class="panel" role="tabpanel" aria-labelledby="tab-sources" hidden>
-      <p class="panel-intro">Job platforms you check regularly. Sources not checked in the last 7 days are highlighted.</p>
+      <p class="panel-intro">The channels you find jobs through. Platforms not checked in 7 days and recruiters not contacted in 28 days are highlighted.</p>
 
       <form id="source-form" class="source-form" novalidate>
+        <div class="field">
+          <label for="source-type">Type</label>
+          <select id="source-type" name="type">
+            <option value="platform">Platform</option>
+            <option value="recruiter">Recruiter</option>
+          </select>
+        </div>
+
         <div class="field">
           <label for="source-name">Name</label>
           <input type="text" id="source-name" name="name" required aria-describedby="source-form-error">
         </div>
 
-        <div class="field">
+        <div class="field field-wide">
           <label for="source-link">Link</label>
           <input type="text" id="source-link" name="link" inputmode="url" placeholder="https://">
+        </div>
+
+        <div class="recruiter-fields" hidden>
+          <div class="field">
+            <label for="source-agency">Agency</label>
+            <input type="text" id="source-agency" name="agency">
+          </div>
+
+          <div class="field">
+            <label for="source-focus">Focus area</label>
+            <input type="text" id="source-focus" name="focusArea">
+          </div>
+
+          <div class="checkbox-field">
+            <input type="checkbox" id="source-intro" name="introCallDone">
+            <label for="source-intro">Intro call done</label>
+          </div>
         </div>
 
         <div class="field field-wide">
@@ -123,6 +148,12 @@
 
         <button type="submit" class="add-button">Add source</button>
       </form>
+
+      <div class="filter" role="group" aria-label="Show sources of type">
+        <button type="button" class="filter-button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-button" data-filter="platform" aria-pressed="false">Platforms</button>
+        <button type="button" class="filter-button" data-filter="recruiter" aria-pressed="false">Recruiters</button>
+      </div>
 
       <ul id="source-list" class="source-list"></ul>
 

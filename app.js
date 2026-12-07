@@ -349,25 +349,55 @@ jobList.addEventListener("click", (event) => {
 render();
 
 // ======================================================================
-// Sources tab: a checklist of job platforms to check regularly
+// Sources tab: the channels jobs come through (platforms and recruiters)
 // ======================================================================
 
 const SOURCES_KEY = "jobTracker.sources";
 const ACTIVE_TAB_KEY = "jobTracker.activeTab";
+const SOURCE_FILTER_KEY = "jobTracker.sourceFilter";
 
-// A source counts as "needs checking" when it was last checked this many days ago or longer.
-const STALE_AFTER_DAYS = 7;
+// Everything that differs between the two types of source.
+// staleAfterDays: a source needs attention when its date is this many days ago or longer (or never set).
+const SOURCE_TYPES = {
+  platform: {
+    label: "Platform",
+    plural: "platforms",
+    staleAfterDays: 7,
+    dateLabel: "Last checked",
+    neverText: "Never checked",
+    buttonText: "Checked today",
+    buttonVerb: "checked",
+    staleText: "Needs checking",
+  },
+  recruiter: {
+    label: "Recruiter",
+    plural: "recruiters",
+    staleAfterDays: 28,
+    dateLabel: "Last contact",
+    neverText: "No contact yet",
+    buttonText: "Contacted today",
+    buttonVerb: "contacted",
+    staleText: "Time to get in touch",
+  },
+};
 
+// Every field a source has, with the value used when it is missing.
+// Sources saved before types existed get type "platform" from here.
+// lastChecked holds "last checked" for platforms and "last contact" for recruiters.
 const EMPTY_SOURCE = {
+  type: "platform",
   name: "",
   link: "",
+  agency: "",
+  focusArea: "",
+  introCallDone: false,
   notes: "",
   lastChecked: "",
 };
 
 // What the Sources tab starts with the very first time.
 const STARTER_SOURCES = [
-  { id: 1, name: "LinkedIn", link: "https://www.linkedin.com/jobs/", notes: "", lastChecked: "" },
+  { ...EMPTY_SOURCE, id: 1, name: "LinkedIn", link: "https://www.linkedin.com/jobs/" },
 ];
 
 const sourceForm = document.getElementById("source-form");
@@ -376,6 +406,7 @@ const sourceError = document.getElementById("source-form-error");
 const sourceList = document.getElementById("source-list");
 const sourcesEmpty = document.getElementById("sources-empty");
 const staleCount = document.getElementById("stale-count");
+const filterButtons = [...document.querySelectorAll(".filter-button")];
 const tabs = [...document.querySelectorAll(".tab")];
 
 let sources = loadSources();
@@ -383,13 +414,22 @@ let sources = loadSources();
 // Id of the source being edited right now, or null.
 let editingSourceId = null;
 
+// Which types are shown: "all", "platform" or "recruiter". Remembered between visits.
+let sourceFilter = loadSourceFilter();
+
+function upgradeSource(saved) {
+  const source = { ...EMPTY_SOURCE, ...saved };
+  if (!SOURCE_TYPES[source.type]) source.type = "platform";
+  return source;
+}
+
 function loadSources() {
   const raw = localStorage.getItem(SOURCES_KEY);
   // Nothing saved yet: start with LinkedIn. If you later delete it, it stays deleted.
   if (raw === null) return STARTER_SOURCES.map((s) => ({ ...s }));
   try {
     const saved = JSON.parse(raw);
-    return Array.isArray(saved) ? saved.map((s) => ({ ...EMPTY_SOURCE, ...s })) : [];
+    return Array.isArray(saved) ? saved.map(upgradeSource) : [];
   } catch {
     return [];
   }
@@ -397,6 +437,11 @@ function loadSources() {
 
 function saveSources() {
   localStorage.setItem(SOURCES_KEY, JSON.stringify(sources));
+}
+
+function loadSourceFilter() {
+  const saved = localStorage.getItem(SOURCE_FILTER_KEY);
+  return saved === "platform" || saved === "recruiter" ? saved : "all";
 }
 
 // Whole days between a "YYYY-MM-DD" date and today (0 = today, 1 = yesterday).
@@ -409,14 +454,30 @@ function daysSince(isoDate) {
   return Math.round((today - then) / 86400000);
 }
 
+// How many days past its limit a source is. 0 or more means it needs attention;
+// negative means it is still fine. Never checked or contacted counts as the most overdue.
+function daysOverdue(source) {
+  if (!source.lastChecked) return Infinity;
+  return daysSince(source.lastChecked) - SOURCE_TYPES[source.type].staleAfterDays;
+}
+
 function isStale(source) {
-  return !source.lastChecked || daysSince(source.lastChecked) >= STALE_AFTER_DAYS;
+  return daysOverdue(source) >= 0;
 }
 
 function describeDaysAgo(days) {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   return `${days} days ago`;
+}
+
+// Show or hide the recruiter-only fields of a form, and set the date label, to match its Type.
+function updateFormForType(form) {
+  const type = form.elements.type.value;
+  const recruiterFields = form.querySelector(".recruiter-fields");
+  if (recruiterFields) recruiterFields.hidden = type !== "recruiter";
+  const dateLabel = form.querySelector(".date-label");
+  if (dateLabel) dateLabel.textContent = SOURCE_TYPES[type].dateLabel;
 }
 
 // The name of a source: a link that opens in a new tab if there is a usable web address.
@@ -432,23 +493,39 @@ function renderSourceName(source) {
 
 // A source card in its normal (not editing) state.
 function renderSourceView(source, item) {
+  const type = SOURCE_TYPES[source.type];
   const main = makeElement("div", "source-main");
   const info = makeElement("div", "source-info");
 
-  info.append(renderSourceName(source));
+  const heading = makeElement("div", "source-heading");
+  heading.append(
+    makeElement("span", `type-badge type-${source.type}`, type.label),
+    renderSourceName(source)
+  );
+  info.append(heading);
+
+  if (source.type === "recruiter") {
+    const details = makeElement("p", "source-details");
+    const parts = [];
+    if (source.agency) parts.push(`Agency: ${source.agency}`);
+    if (source.focusArea) parts.push(`Focus: ${source.focusArea}`);
+    parts.push(source.introCallDone ? "Intro call done" : "No intro call yet");
+    details.textContent = parts.join(" · ");
+    info.append(details);
+  }
 
   const checked = makeElement("p", "source-checked");
   if (source.lastChecked) {
     const text = makeElement("span");
-    text.append("Last checked: ");
+    text.append(`${type.dateLabel}: `);
     text.append(makeElement("span", "source-checked-date", formatDate(source.lastChecked)));
     text.append(` (${describeDaysAgo(daysSince(source.lastChecked))})`);
     checked.append(text);
   } else {
-    checked.append(makeElement("span", "", "Never checked"));
+    checked.append(makeElement("span", "", type.neverText));
   }
   if (isStale(source)) {
-    checked.append(makeElement("span", "stale-badge", "Needs checking"));
+    checked.append(makeElement("span", "stale-badge", type.staleText));
   }
   info.append(checked);
 
@@ -456,10 +533,10 @@ function renderSourceView(source, item) {
 
   const actions = makeElement("div", "source-actions");
 
-  const checkedButton = makeElement("button", "", "Checked today");
+  const checkedButton = makeElement("button", "", type.buttonText);
   checkedButton.type = "button";
   checkedButton.dataset.action = "checked";
-  checkedButton.setAttribute("aria-label", `Mark ${source.name} as checked today`);
+  checkedButton.setAttribute("aria-label", `Mark ${source.name} as ${type.buttonVerb} today`);
 
   const editButton = makeElement("button", "secondary-button", "Edit");
   editButton.type = "button";
@@ -477,42 +554,63 @@ function renderSourceView(source, item) {
 }
 
 // Make a labelled field for the edit form.
-function makeField(labelText, control, wide) {
-  const field = makeElement("div", wide ? "field field-wide" : "field");
+function makeField(labelText, control, className = "field") {
+  const field = makeElement("div", className);
   const label = makeElement("label", "", labelText);
   label.htmlFor = control.id;
   field.append(label, control);
   return field;
 }
 
-// A source card while it is being edited: the same fields as the add form, plus Last checked.
+function makeInput(type, id, name, value) {
+  const input = makeElement("input");
+  input.type = type;
+  input.id = id;
+  input.name = name;
+  input.value = value;
+  return input;
+}
+
+// A source card while it is being edited: the same fields as the add form, plus the date.
 function renderSourceEdit(source, item) {
   const form = makeElement("form", "source-edit");
   form.noValidate = true;
   const prefix = `source-${source.id}`;
 
-  const name = makeElement("input");
-  name.type = "text";
-  name.id = `${prefix}-name`;
-  name.name = "name";
-  name.value = source.name;
+  const type = makeElement("select");
+  type.id = `${prefix}-type`;
+  type.name = "type";
+  for (const [value, { label }] of Object.entries(SOURCE_TYPES)) {
+    const option = makeElement("option", "", label);
+    option.value = value;
+    option.selected = value === source.type;
+    type.append(option);
+  }
+
+  const name = makeInput("text", `${prefix}-name`, "name", source.name);
   name.required = true;
   name.setAttribute("aria-describedby", `${prefix}-error`);
 
-  const link = makeElement("input");
-  link.type = "text";
-  link.id = `${prefix}-link`;
-  link.name = "link";
+  const link = makeInput("text", `${prefix}-link`, "link", source.link);
   link.inputMode = "url";
   link.placeholder = "https://";
-  link.value = source.link;
 
-  const lastChecked = makeElement("input");
-  lastChecked.type = "date";
-  lastChecked.id = `${prefix}-checked`;
-  lastChecked.name = "lastChecked";
+  // Recruiter-only fields
+  const recruiterFields = makeElement("div", "recruiter-fields");
+  const agency = makeInput("text", `${prefix}-agency`, "agency", source.agency);
+  const focusArea = makeInput("text", `${prefix}-focus`, "focusArea", source.focusArea);
+  const intro = makeInput("checkbox", `${prefix}-intro`, "introCallDone", "");
+  intro.checked = source.introCallDone;
+  const introField = makeElement("div", "checkbox-field");
+  const introLabel = makeElement("label", "", "Intro call done");
+  introLabel.htmlFor = intro.id;
+  introField.append(intro, introLabel);
+  recruiterFields.append(makeField("Agency", agency), makeField("Focus area", focusArea), introField);
+
+  const lastChecked = makeInput("date", `${prefix}-checked`, "lastChecked", source.lastChecked);
   lastChecked.max = toISODate(new Date());
-  lastChecked.value = source.lastChecked;
+  const dateField = makeField("", lastChecked);
+  dateField.querySelector("label").classList.add("date-label");
 
   const notes = makeElement("textarea");
   notes.id = `${prefix}-notes`;
@@ -534,20 +632,39 @@ function renderSourceEdit(source, item) {
   buttons.append(cancel, save);
 
   form.append(
+    makeField("Type", type),
     makeField("Name", name),
-    makeField("Link", link),
-    makeField("Last checked", lastChecked),
-    makeField("Notes", notes, true),
+    makeField("Link", link, "field field-wide"),
+    recruiterFields,
+    dateField,
+    makeField("Notes", notes, "field field-wide"),
     error,
     buttons
   );
+  updateFormForType(form);
   item.append(form);
+}
+
+function renderFilter() {
+  for (const button of filterButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.filter === sourceFilter));
+  }
 }
 
 function renderSources() {
   sourceList.innerHTML = "";
 
-  for (const source of sources) {
+  // Sources that need attention first, the most overdue at the top. The rest follow,
+  // the one closest to needing attention first. Equal ones keep the order they were added in.
+  const shown = sources
+    .filter((s) => sourceFilter === "all" || s.type === sourceFilter)
+    .sort((a, b) => {
+      const aOverdue = daysOverdue(a);
+      const bOverdue = daysOverdue(b);
+      return aOverdue === bOverdue ? 0 : bOverdue > aOverdue ? 1 : -1;
+    });
+
+  for (const source of shown) {
     const item = makeElement("li", "source-item");
     item.dataset.id = source.id;
     if (source.id === editingSourceId) {
@@ -559,13 +676,19 @@ function renderSources() {
     sourceList.append(item);
   }
 
-  sourcesEmpty.hidden = sources.length > 0;
+  sourcesEmpty.hidden = shown.length > 0;
+  sourcesEmpty.textContent =
+    sourceFilter === "all"
+      ? "No sources yet, add your first one above."
+      : `No ${SOURCE_TYPES[sourceFilter].plural} yet.`;
 
-  // Show on the Sources tab how many sources need checking.
+  // Show on the Sources tab how many sources need attention (of every type, whatever the filter).
   const staleTotal = sources.filter(isStale).length;
   staleCount.hidden = staleTotal === 0;
   staleCount.textContent = staleTotal;
-  staleCount.setAttribute("aria-label", `${staleTotal} need checking`);
+  staleCount.setAttribute("aria-label", `${staleTotal} need attention`);
+
+  renderFilter();
 }
 
 function findSource(element) {
@@ -576,6 +699,18 @@ function findSource(element) {
 // Put focus on a button in a source's card after the list was rebuilt.
 function focusSourceButton(id, action) {
   sourceList.querySelector(`.source-item[data-id="${id}"] [data-action="${action}"]`)?.focus();
+}
+
+// The recruiter fields from a form, or empty ones for a platform.
+function readRecruiterFields(values) {
+  if (values.type.value !== "recruiter") {
+    return { agency: "", focusArea: "", introCallDone: false };
+  }
+  return {
+    agency: values.agency.value.trim(),
+    focusArea: values.focusArea.value.trim(),
+    introCallDone: values.introCallDone.checked,
+  };
 }
 
 function addSource() {
@@ -593,17 +728,26 @@ function addSource() {
     return;
   }
 
+  const type = values.type.value;
   sources.push({
     id: Date.now(),
+    type,
     name,
     link: values.link.value.trim(),
+    ...readRecruiterFields(values),
     notes: values.notes.value.trim(),
     lastChecked: "",
   });
+
+  // If the new source would be hidden by the filter, switch to "All" so you can see it.
+  if (sourceFilter !== "all" && sourceFilter !== type) setSourceFilter("all");
+
   saveSources();
   renderSources();
 
   sourceForm.reset();
+  values.type.value = type; // keep the Type, handy when adding several of one kind
+  updateFormForType(sourceForm);
   sourceNameInput.focus();
 }
 
@@ -612,6 +756,7 @@ function saveSourceEdit(form) {
   if (!source) return;
 
   const values = form.elements;
+  const type = values.type.value;
   const name = values.name.value.trim();
   const lastChecked = values.lastChecked.value;
   const error = form.querySelector(".error");
@@ -625,7 +770,7 @@ function saveSourceEdit(form) {
     values.name.setAttribute("aria-invalid", "true");
     values.name.focus();
   } else if (lastChecked && lastChecked > toISODate(new Date())) {
-    problem = "Last checked cannot be in the future.";
+    problem = `${SOURCE_TYPES[type].dateLabel} cannot be in the future.`;
     values.lastChecked.setAttribute("aria-invalid", "true");
     values.lastChecked.focus();
   }
@@ -635,11 +780,19 @@ function saveSourceEdit(form) {
     return;
   }
 
-  source.name = name;
-  source.link = values.link.value.trim();
-  source.lastChecked = lastChecked;
-  source.notes = values.notes.value.trim();
+  Object.assign(source, {
+    type,
+    name,
+    link: values.link.value.trim(),
+    ...readRecruiterFields(values),
+    lastChecked,
+    notes: values.notes.value.trim(),
+  });
   editingSourceId = null;
+
+  // If the type changed and the filter would now hide this source, switch to "All".
+  if (sourceFilter !== "all" && sourceFilter !== type) setSourceFilter("all");
+
   saveSources();
   renderSources();
   focusSourceButton(source.id, "edit");
@@ -652,10 +805,37 @@ function cancelSourceEdit() {
   focusSourceButton(id, "edit");
 }
 
+function setSourceFilter(filter) {
+  sourceFilter = filter;
+  localStorage.setItem(SOURCE_FILTER_KEY, filter);
+}
+
 sourceForm.addEventListener("submit", (event) => {
   event.preventDefault();
   addSource();
 });
+
+// Changing Type in the add form shows or hides the recruiter fields.
+sourceForm.addEventListener("change", (event) => {
+  if (event.target.name === "type") updateFormForType(sourceForm);
+});
+
+// Same in the add form: Enter in the Type dropdown adds, like the tracker form.
+sourceForm.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.target.matches("select")) {
+    event.preventDefault();
+    addSource();
+  }
+});
+
+for (const button of filterButtons) {
+  button.addEventListener("click", () => {
+    // Changing the filter closes an open edit form without saving.
+    editingSourceId = null;
+    setSourceFilter(button.dataset.filter);
+    renderSources();
+  });
+}
 
 // Buttons on the source cards.
 sourceList.addEventListener("click", (event) => {
@@ -669,6 +849,7 @@ sourceList.addEventListener("click", (event) => {
       source.lastChecked = toISODate(new Date());
       saveSources();
       renderSources();
+      // The card may have moved down the list; keep focus on its button.
       focusSourceButton(source.id, "checked");
       break;
     case "edit":
@@ -689,19 +870,24 @@ sourceList.addEventListener("click", (event) => {
   }
 });
 
+// Changing Type in an edit form shows or hides the recruiter fields there.
+sourceList.addEventListener("change", (event) => {
+  if (event.target.name === "type" && event.target.form) updateFormForType(event.target.form);
+});
+
 // Save button (or Enter in a text field) in the edit form.
 sourceList.addEventListener("submit", (event) => {
   event.preventDefault();
   saveSourceEdit(event.target);
 });
 
-// In the edit form: Escape cancels, Enter in the date picker saves.
+// In the edit form: Escape cancels, Enter in the dropdown or date picker saves.
 sourceList.addEventListener("keydown", (event) => {
   if (!event.target.closest(".source-edit")) return;
   if (event.key === "Escape") {
     event.preventDefault();
     cancelSourceEdit();
-  } else if (event.key === "Enter" && event.target.matches("input[type='date']")) {
+  } else if (event.key === "Enter" && event.target.matches("select, input[type='date']")) {
     event.preventDefault();
     saveSourceEdit(event.target.form);
   }
@@ -735,8 +921,10 @@ for (const tab of tabs) {
   });
 }
 
-// Save the starter list right away, so LinkedIn is really stored and not re-added later.
-if (localStorage.getItem(SOURCES_KEY) === null) saveSources();
+// Save right away: the starter list (so LinkedIn is really stored and not re-added later),
+// and older saved sources with their new fields filled in.
+saveSources();
 
+updateFormForType(sourceForm);
 renderSources();
 showTab(localStorage.getItem(ACTIVE_TAB_KEY) === "sources" ? "sources" : "tracker");

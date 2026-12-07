@@ -512,9 +512,72 @@ button:active {
   grid-template-columns: 1fr 1fr;
 }
 
+/* Agency, focus area and intro call: only shown when Type is Recruiter */
+.recruiter-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.recruiter-fields[hidden] {
+  display: none;
+}
+
+.checkbox-field {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control-height);
+}
+
+.checkbox-field input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.checkbox-field label {
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* All / Platforms / Recruiters */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.filter-button {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--card-bg);
+  border-color: var(--border);
+  border-radius: 999px;
+}
+
+.filter-button:hover {
+  color: var(--text);
+  background: #e5e7eb;
+  border-color: var(--text-muted);
+}
+
+.filter-button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
 .source-list {
   list-style: none;
-  margin: 32px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -550,8 +613,43 @@ button:active {
   min-width: 0;
 }
 
+.source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .source-name {
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Small label showing Platform or Recruiter */
+.type-badge {
+  padding: 1px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+.type-platform {
+  color: var(--applied-text);
+  background: var(--applied-bg);
+  border-color: var(--applied-accent);
+}
+
+.type-recruiter {
+  color: var(--interested-text);
+  background: var(--interested-bg);
+  border-color: var(--interested-accent);
+}
+
+.source-details {
+  margin: 0;
+  font-size: 0.925rem;
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -701,8 +799,14 @@ a.source-name:hover {
   }
 
   .source-form,
-  .source-edit {
+  .source-edit,
+  .recruiter-fields {
     grid-template-columns: 1fr;
+  }
+
+  .filter-button {
+    flex: 1;
+    height: var(--control-height);
   }
 
   .source-item {
